@@ -377,6 +377,34 @@ window.DominoAI = (function () {
                     }
                 }
             }
+            // 5B. Gestión de Puertas / Cabezas Firmes (descargar la mayor cuando ambas son puerta o comparten número)
+            const unplayedLeftEnd = 7 - mem.playedCount.at(state.leftEnd) - suitCounts.at(state.leftEnd);
+            const unplayedRightEnd = 7 - mem.playedCount.at(state.rightEnd) - suitCounts.at(state.rightEnd);
+            const leftLockedByMe = (unplayedLeftEnd === 0 && suitCounts.at(state.leftEnd) >= 1);
+            const rightLockedByMe = (unplayedRightEnd === 0 && suitCounts.at(state.rightEnd) >= 1);
+            const cutEndLockedByMe = (side === 'left') ? leftLockedByMe : rightLockedByMe;
+            const otherEndLockedByMe = (side === 'left') ? rightLockedByMe : leftLockedByMe;
+
+            const siblingMovesSameSuit = validMoves.filter(m =>
+                m.idx !== move.idx &&
+                (m.tile.a === tile.a || m.tile.a === tile.b || m.tile.b === tile.a || m.tile.b === tile.b)
+            );
+
+            if (leftLockedByMe && rightLockedByMe) {
+                score += pts * 15;
+                if (dbl) score += 25;
+            } else if (cutEndLockedByMe) {
+                if (suitCounts.at(cutSuit) >= 2) {
+                    score += pts * 15;
+                } else if (!otherEndLockedByMe && hand.length > 2) {
+                    score -= 22;
+                }
+            } else if (siblingMovesSameSuit.length > 0 && state.leftEnd === state.rightEnd) {
+                const maxSiblingPts = Math.max(...siblingMovesSameSuit.map(m => tileWeight(m.tile)));
+                if (pts > maxSiblingPts && totalUnplayedOfOpened === 0) {
+                    score += (pts - maxSiblingPts) * 10;
+                }
+            }
 
             // 6. Apoyo al compañero vs. Corte al rival
             if (currentEndOwner === partnerIdx) {
