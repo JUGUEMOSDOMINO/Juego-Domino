@@ -100,6 +100,7 @@ document.addEventListener('DOMContentLoaded', () => {
         summaryDetail: document.getElementById('summary-detail'),
         summaryScores: document.getElementById('summary-scores'),
         btnNextHand: document.getElementById('btn-next-hand'),
+        btnExitToMenu: document.getElementById('btn-exit-to-menu'),
 
         lblUserName: document.getElementById('lbl-user-name'),
         lblPartnerName: document.getElementById('lbl-partner-name'),
@@ -1288,7 +1289,6 @@ document.addEventListener('DOMContentLoaded', () => {
         beginTurn();
     }
 
-       
        // === HOJA DE ANOTACIÓN CLÁSICA DE DOMINÓ ===
     function buildSummaryHtml(footerMessage) {
         const rowsHtml = state.scoreHistory.map((entry, idx) => {
@@ -1304,14 +1304,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 </div>`;
         }).join('');
 
-        const formatTiles = (idx) => {
-            const h = state.hands.at(idx);
-            const label = escapeHtml(getPlayerLabel(idx));
-            const pts = handPoints(h);
-            const list = h.length === 0 ? 'Dominó' : h.map(t => `${t.a}|${t.b}`).join(' · ');
-            return `<div class="scoresheet-hand-line"><strong>${label}:</strong> ${list} <span>(${pts})</span></div>`;
-        };
-
         return `
             <div class="scoresheet-paper">
                 <div class="scoresheet-header">
@@ -1322,12 +1314,6 @@ document.addEventListener('DOMContentLoaded', () => {
                     ${rowsHtml}
                 </div>
                 <div class="scoresheet-footer-note">${footerMessage}</div>
-            </div>
-            <div class="scoresheet-hands-recap">
-                ${formatTiles(0)}
-                ${formatTiles(2)}
-                ${formatTiles(1)}
-                ${formatTiles(3)}
             </div>`;
     }
 
@@ -1421,7 +1407,7 @@ document.addEventListener('DOMContentLoaded', () => {
         showHandSummaryModal(title, buildSummaryHtml(footerMsg));
     }
 
-    function showHandSummaryModal(title, summaryHtml) {
+        function showHandSummaryModal(title, summaryHtml) {
         const matchFinished = state.scores.us >= TARGET_SCORE || state.scores.them >= TARGET_SCORE;
 
         if (matchFinished) {
@@ -1436,9 +1422,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 ? '🏆 ¡VICTORIA EN LA PARTIDA!'
                 : 'Fin de la Partida';
             dom.btnNextHand.textContent = '🔄 Jugar Nueva Partida';
+            if (dom.btnExitToMenu) dom.btnExitToMenu.classList.remove('hidden');
         } else {
             dom.summaryTitle.textContent = title;
             dom.btnNextHand.textContent = '▶ Jugar Siguiente Mano';
+            if (dom.btnExitToMenu) dom.btnExitToMenu.classList.add('hidden');
         }
 
         dom.summaryDetail.innerHTML = summaryHtml;
@@ -1450,8 +1438,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
         setTimeout(() => {
             dom.handSummaryModal.classList.remove('hidden');
+            const sheetBody = dom.summaryDetail.querySelector('.scoresheet-body');
+            if (sheetBody) {
+                sheetBody.scrollTop = sheetBody.scrollHeight;
+            }
         }, 9500);
     }
+
 // === FIN BLOQUE 4A ===
 
 // === INICIO BLOQUE 4B ===
@@ -1629,7 +1622,7 @@ document.addEventListener('DOMContentLoaded', () => {
         startNewMatch();
     });
 
-    dom.btnNextHand.addEventListener('click', () => {
+       dom.btnNextHand.addEventListener('click', () => {
         dom.handSummaryModal.classList.add('hidden');
         state.revealHands = false;
         if (state.scores.us >= TARGET_SCORE || state.scores.them >= TARGET_SCORE) {
@@ -1639,12 +1632,24 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
+    if (dom.btnExitToMenu) {
+        dom.btnExitToMenu.addEventListener('click', () => {
+            clearTimers();
+            clearMatchState();
+            state.gameActive = false;
+            state.revealHands = false;
+            dom.handSummaryModal.classList.add('hidden');
+            dom.btnExitToMenu.classList.add('hidden');
+            dom.loginModal.classList.remove('hidden');
+        });
+    }
+
     dom.btnShowRanking.addEventListener('click', () => {
         renderRankingTable();
         dom.rankingModal.classList.remove('hidden');
     });
 
-    dom.btnCloseRanking.addEventListener('click', () => {
+     dom.btnCloseRanking.addEventListener('click', () => {
         dom.rankingModal.classList.add('hidden');
     });
     window.addEventListener('resize', () => {
